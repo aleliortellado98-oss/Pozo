@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A6C88">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Pozo Potrero Melgarejo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una sola columna pensada para el celular, con barra de pestañas abajo (Usuarios, Pagos, Balance). */
+:root {
+  --bg: #D7ECFA;
+  --surface: #FFFFFF;
+  --surface2: #C2E0F3;
+  --ink: #0F2F42;
+  --muted: #3F6176;
+  --line: #A8CCE3;
+  --accent: #0A6C88;
+  --accent-ink: #FFFFFF;
+  --good: #16704A;
+  --good-bg: #DDF1E7;
+  --warn: #B3261E;
+  --warn-bg: #FBE4E1;
+  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1C2B; --surface: #122A3D; --surface2: #19374D; --ink: #E6F1F8; --muted: #93AFC2;
+    --line: #2A4A62; --accent: #4FB9D6; --accent-ink: #06222B; --good: #5FD0A0; --good-bg: #12362A;
+    --warn: #FF8F86; --warn-bg: #40201D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1C2B; --surface: #122A3D; --surface2: #19374D; --ink: #E6F1F8; --muted: #93AFC2;
+  --line: #2A4A62; --accent: #4FB9D6; --accent-ink: #06222B; --good: #5FD0A0; --good-bg: #12362A;
+  --warn: #FF8F86; --warn-bg: #40201D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  margin: 0;
+  padding-block: calc(18px + env(safe-area-inset-top, 0px)) calc(110px + env(safe-area-inset-bottom, 0px));
+  font-variant-numeric: tabular-nums;
+}
+.wrap { max-width: 560px; margin: 0 auto; }
+h1, h2 { font-family: var(--font-display); margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: 1.1rem; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.status { font-size: 0.8rem; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+
+/* selector de periodo */
+.period { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.period .label { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; text-transform: capitalize; text-align: center; flex: 1; }
+.icon-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+
+/* resumen */
+.summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.summary .k { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.summary .v { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; margin-top: 2px; overflow-wrap: anywhere; }
+.summary .v.good { color: var(--good); }
+
+/* filtros */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.filter { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-size: 0.88rem; min-height: 36px; }
+.filter[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* filas */
+ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.row.paid { border-left: 4px solid var(--good); }
+.row.owes { border-left: 4px solid var(--warn); }
+.row.off .name { color: var(--muted); }
+.row.off { border-style: dashed; }
+.who { min-width: 0; flex: 1 1 140px; display: flex; flex-direction: column; }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+.sub { font-size: 0.82rem; color: var(--muted); }
+.act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.btn { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 0 14px; min-height: 44px; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.danger { background: transparent; border-color: var(--warn); color: var(--warn); }
+.btn.small { min-height: 38px; padding: 0 12px; font-size: 0.88rem; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 0 12px; min-height: 38px; font-weight: 600; font-size: 0.88rem; }
+.chip.ok { background: var(--good-bg); color: var(--good); }
+
+input[type="text"], input[type="month"], input.amt {
+  border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 0 12px; min-height: 44px; font-size: 16px; width: 100%;
+}
+input.amt { width: 9.5rem; text-align: right; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 150px; min-width: 0; }
+.field label { font-size: 0.82rem; color: var(--muted); }
+form.add { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+
+.empty { text-align: center; padding: 26px 12px; }
+.empty p { margin: 6px 0 14px; color: var(--muted); }
+
+/* balance */
+.year-total { font-family: var(--font-display); font-weight: 700; font-size: 1.8rem; overflow-wrap: anywhere; }
+.mrow { width: 100%; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 5.4rem 2.6rem; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 10px; min-height: 44px; text-align: left; }
+.mrow .m { text-transform: capitalize; font-weight: 600; }
+.mrow .v { text-align: right; font-weight: 600; }
+.mrow .c { text-align: right; font-size: 0.82rem; color: var(--muted); }
+.mrow.now { border-color: var(--accent); }
+.bar { height: 10px; background: var(--surface2); border-radius: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+textarea.out { width: 100%; min-height: 160px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; margin-top: 10px; }
+
+/* estado de pago por familia en el balance */
+.group-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 16px 0 8px; }
+.group-title h2 { font-size: 1rem; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 10px; padding: 10px 12px; min-height: 44px; border: 1px solid transparent; }
+.srow.good { background: var(--good-bg); border-color: var(--good); }
+.srow.bad { background: var(--warn-bg); border-color: var(--warn); }
+.srow .nm { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.srow .st { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.88rem; text-align: right; }
+.srow.good .st { color: var(--good); }
+.srow.bad .st { color: var(--warn); }
+
+/* pestañas */
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  background: var(--surface); border-top: 1px solid var(--line);
+  padding: 8px max(16px, env(safe-area-inset-left, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px));
+}
+nav.tabs .inner { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tab { border: 0; background: transparent; border-radius: 10px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); font-size: 0.78rem; font-weight: 500; }
+.tab[aria-current="page"] { background: var(--surface2); color: var(--accent); font-weight: 600; }
+svg { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: width 0.25s ease; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Pozo Potrero Melgarejo</h1>
+    <span class="status" id="status" role="status" aria-live="polite"></span>
+  </header>
+  <main id="app"></main>
+</div>
+
+<nav class="tabs" aria-label="Secciones">
+  <div class="inner">
+    <button class="tab" data-tab="usuarios" type="button">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-3.4 2.9-5.2 6-5.2s5.6 1.8 6 5.2"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.4c2.3.2 3.9 1.7 4.2 4.6"/></svg>
+      Usuarios
+    </button>
+    <button class="tab" data-tab="pagos" type="button">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>
+      Pagos
+    </button>
+    <button class="tab" data-tab="balance" type="button">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>
+      Balance
+    </button>
+  </div>
+</nav>
+
+<script>
+(function () {
+  var LS = 'cuentas-del-pozo-v1';
+  var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var MESES_CORTO = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+  var state = { families: [], payments: {} };
+  var tab = 'pagos';
+  var now = new Date();
+  var period = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  var year = now.getFullYear();
+  var filter = 'all';
+  var editingId = null;
+  var deletingId = null;
+  var bajaId = null;
+  var confirmReset = false;
+  var copyText = '';
+
+  var app = document.getElementById('app');
+  var statusEl = document.getElementById('status');
+
+  /* ---------- utilidades ---------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString('es-PY'); }
+  function gs(n) { return fmt(n) + ' Gs.'; }
+  function parseMoney(s) { return parseInt(String(s).replace(/\D/g, ''), 10) || 0; }
+  function newId() { return 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function ymParts(ym) { var p = ym.split('-'); return { y: +p[0], m: +p[1] }; }
+  function ymLabel(ym) { var p = ymParts(ym); return MESES[p.m - 1] + ' ' + p.y; }
+  function shiftYm(ym, d) {
+    var p = ymParts(ym); var i = p.y * 12 + (p.m - 1) + d;
+    return Math.floor(i / 12) + '-' + String((i % 12) + 1).padStart(2, '0');
+  }
+  function sortedFamilies() {
+    return state.families.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'es'); });
+  }
+  function paidAmount(fid, ym) {
+    var p = state.payments[fid];
+    return p && p[ym] != null ? p[ym] : null;
+  }
+  function isActive(f, ym) { return (!f.since || f.since <= ym) && (!f.until || ym < f.until); }
+  function monthStats(ym) {
+    var total = 0, paid = 0, count = 0;
+    state.families.forEach(function (f) {
+      var a = paidAmount(f.id, ym);
+      if (a != null) { total += a; paid++; count++; }
+      else if (isActive(f, ym)) { count++; }
+    });
+    return { total: total, paid: paid, count: count };
+  }
+
+  /* ---------- guardado ---------- */
+  var ref = null, inflight = false, again = false, timer = null;
+  var readOnly = false;
+  var STATUS = { saved: 'Guardado', saving: 'Guardando…', local: 'Guardado en este celular', error: 'No se pudo guardar', readonly: 'Solo lectura' };
+  function setStatus(k) { statusEl.textContent = STATUS[k] || ''; }
+  function snapshot() {
+    return JSON.parse(JSON.stringify({ v: 1, families: state.families, payments: state.payments }));
+  }
+  function save() { if (readOnly) return; setStatus('saving'); clearTimeout(timer); timer = setTimeout(flush, 450); }
+  function flush() {
+    try { localStorage.setItem(LS, JSON.stringify(snapshot())); } catch (e) {}
+    if (!ref || readOnly) { setStatus(readOnly ? 'readonly' : 'local'); return; }
+    if (inflight) { again = true; return; }
+    inflight = true;
+    ref.set(snapshot()).then(function () { setStatus('saved'); }, function () { setStatus('error'); }).then(function () {
+      inflight = false;
+      if (again) { again = false; flush(); }
+    });
+  }
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (raw) adopt(JSON.parse(raw));
+    } catch (e) {}
+  }
+  function adopt(d) {
+    state = {
+      families: Array.isArray(d.families) ? d.families.filter(function (f) { return f && f.id && typeof f.name === 'string'; }) : [],
+      payments: d.payments && typeof d.payments === 'object' ? d.payments : {}
+    };
+  }
+  /* ---------- vistas ---------- */
+  function iconChevron(dir) {
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>';
+  }
+  function iconCheck() {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  }
+
+  function iconX() {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  }
+
+  function viewPagos() {
+    var fams = sortedFamilies();
+    var st = monthStats(period);
+    var head =
+      '<div class="period">' +
+        '<button class="icon-btn" data-act="prevP" type="button" aria-label="Mes anterior">' + iconChevron(-1) + '</button>' +
+        '<div class="label" aria-live="polite">' + esc(ymLabel(period)) + '</div>' +
+        '<button class="icon-btn" data-act="nextP" type="button" aria-label="Mes siguiente">' + iconChevron(1) + '</button>' +
+      '</div>';
+    if (!fams.length) {
+      return head + '<div class="panel empty"><h2>Todavía no hay usuarios</h2><p>Agregá a los usuarios del pozo para empezar a registrar los pagos.</p>' +
+        '<button class="btn" data-tab-go="usuarios" type="button">Agregar usuarios</button></div>';
+    }
+    var summary =
+      '<div class="panel summary">' +
+        '<div><div class="k">Recaudado</div><div class="v good">' + esc(gs(st.total)) + '</div></div>' +
+        '<div><div class="k">Pagaron</div><div class="v">' + st.paid + ' de ' + st.count + '</div></div>' +
+      '</div>';
+    var filters = '<div class="filters" role="group" aria-label="Filtrar usuarios">' +
+      [['all', 'Todos'], ['pend', 'Faltan (' + (st.count - st.paid) + ')'], ['paid', 'Pagaron (' + st.paid + ')']].map(function (f) {
+        return '<button class="filter" type="button" data-act="filter" data-f="' + f[0] + '" aria-pressed="' + (filter === f[0]) + '">' + f[1] + '</button>';
+      }).join('') + '</div>';
+    var rows = fams.filter(function (f) {
+      var paid = paidAmount(f.id, period) != null;
+      if (!paid && !isActive(f, period)) return false;
+      return filter === 'all' || (filter === 'paid' ? paid : !paid);
+    }).map(function (f) {
+      var amt = paidAmount(f.id, period);
+      var paid = amt != null;
+      var right = paid
+        ? '<div class="act"><label class="sr" for="amt-' + f.id + '">Monto pagado por ' + esc(f.name) + '</label>' +
+          '<input class="amt" id="amt-' + f.id + '" data-fid="' + f.id + '" type="text" inputmode="numeric" value="' + fmt(amt) + '">' +
+          '<button class="chip ok" type="button" data-act="unpay" data-fid="' + f.id + '" aria-label="Quitar el pago de ' + esc(f.name) + '">' + iconCheck() + 'Pagó</button></div>'
+        : '<button class="btn" type="button" data-act="pay" data-fid="' + f.id + '">Marcar pagado</button>';
+      if (readOnly) right = paid
+        ? '<span class="chip ok">' + iconCheck() + 'Pagó · ' + esc(gs(amt)) + '</span>'
+        : '<span class="chip" style="background:var(--warn-bg);color:var(--warn)">' + iconX() + 'No pagó</span>';
+      return '<li class="row ' + (paid ? 'paid' : 'owes') + '"><div class="who"><span class="name">' + esc(f.name) +
+        '</span><span class="sub">Cuota ' + esc(gs(f.fee)) + '</span></div>' + right + '</li>';
+    }).join('');
+    if (!rows) rows = '<li class="panel empty" style="margin:0"><p style="margin:0">' + (st.count === 0 ? 'Ningún usuario paga todavía en este mes.' : filter === 'pend' ? 'Todos pagaron este mes.' : 'Nadie pagó todavía este mes.') + '</p></li>';
+    return head + summary + filters + '<ul class="list">' + rows + '</ul>';
+  }
+
+  function viewUsuarios() {
+    var fams = sortedFamilies();
+    var lastFee = fams.length ? fams[fams.length - 1].fee : '';
+    var form =
+      '<form class="panel add" id="addForm" autocomplete="off">' +
+        '<div class="field"><label for="newName">Nombre o familia</label><input type="text" id="newName" required maxlength="60" placeholder="Ej: Familia Benítez"></div>' +
+        '<div class="field"><label for="newFee">Cuota mensual (Gs.)</label><input type="text" id="newFee" inputmode="numeric" required placeholder="Ej: 20.000" value="' + (lastFee ? fmt(lastFee) : '') + '"></div>' +
+        '<div class="field"><label for="newSince">Paga desde</label><input type="month" id="newSince" required value="' + period + '"></div>' +
+        '<p class="small muted" style="flex:1 1 100%;margin:0">Si una familia se suma más adelante, elegí desde qué mes paga. Los meses anteriores no le cuentan como deuda.</p>' +
+        '<button class="btn" type="submit">Agregar</button>' +
+      '</form>';
+    if (readOnly) form = '';
+    var list;
+    if (!fams.length) {
+      list = readOnly
+        ? '<div class="panel empty"><h2>Lista vacía</h2><p>Todavía no hay usuarios cargados.</p></div>'
+        : '<div class="panel empty"><h2>Lista vacía</h2><p>Agregá el primer usuario arriba, o cargá datos de ejemplo para probar la app.</p>' +
+          '<button class="btn ghost" type="button" data-act="example">Cargar ejemplo</button></div>';
+    } else {
+      list = '<p class="small muted" style="margin:0 0 8px">Dar de baja el servicio de Agua (para cuando una familia retira el servicio): conserva sus pagos anteriores y deja de aparecer en rojo desde el mes que elijas.</p><ul class="list">' + fams.map(function (f) {
+        if (editingId === f.id) {
+          return '<li class="row" style="align-items:flex-end"><div class="field"><label for="ed-name-' + f.id + '">Nombre</label><input type="text" id="ed-name-' + f.id + '" value="' + esc(f.name) + '" maxlength="60"></div>' +
+            '<div class="field"><label for="ed-fee-' + f.id + '">Cuota (Gs.)</label><input type="text" id="ed-fee-' + f.id + '" inputmode="numeric" value="' + fmt(f.fee) + '"></div>' +
+            '<div class="field"><label for="ed-since-' + f.id + '">Paga desde</label><input type="month" id="ed-since-' + f.id + '" value="' + esc(f.since || '') + '"></div>' +
+            '<div class="act"><button class="btn small" type="button" data-act="saveEdit" data-fid="' + f.id + '">Guardar</button>' +
+            '<button class="btn ghost small" type="button" data-act="cancelEdit">Cancelar</button></div></li>';
+        }
+        var months = Object.keys(state.payments[f.id] || {}).length;
+        var sub = 'Cuota ' + gs(f.fee) + ' · ' + months + (months === 1 ? ' mes pagado' : ' meses pagados') + (f.since ? ' · desde ' + ymLabel(f.since) : '') + (f.until ? ' · de baja desde ' + ymLabel(f.until) : '');
+        var actions;
+        if (deletingId === f.id) {
+          actions = '<div class="act"><span class="small muted">¿Eliminar con sus pagos?</span><button class="btn danger small" type="button" data-act="delYes" data-fid="' + f.id + '">Sí, eliminar</button><button class="btn ghost small" type="button" data-act="delNo">No</button></div>';
+        } else if (bajaId === f.id) {
+          actions = '<div class="act" style="width:100%;align-items:flex-end"><div class="field" style="flex:1 1 200px"><label for="baja-' + f.id + '">Sin servicio desde (cuando la familia retira el servicio)</label><input type="month" id="baja-' + f.id + '" value="' + period + '"></div>' +
+            '<button class="btn small" type="button" data-act="bajaYes" data-fid="' + f.id + '">Confirmar baja</button><button class="btn ghost small" type="button" data-act="bajaNo">Cancelar</button></div>';
+        } else {
+          actions = '<div class="act"><button class="btn ghost small" type="button" data-act="edit" data-fid="' + f.id + '">Editar</button>' +
+            (f.until
+              ? '<button class="btn ghost small" type="button" data-act="reactivar" data-fid="' + f.id + '">Reactivar</button>'
+              : '<button class="btn ghost small" type="button" data-act="baja" data-fid="' + f.id + '" aria-label="Dar de baja el servicio de Agua a ' + esc(f.name) + '">Dar de baja el servicio de Agua</button>') +
+            '<button class="btn danger small" type="button" data-act="del" data-fid="' + f.id + '" aria-label="Eliminar a ' + esc(f.name) + '">Eliminar</button></div>';
+        }
+        if (readOnly) actions = '';
+        return '<li class="row' + (f.until ? ' off' : '') + '"><div class="who"><span class="name">' + esc(f.name) + '</span><span class="sub">' + esc(sub) + '</span></div>' + actions + '</li>';
+      }).join('') + '</ul>';
+    }
+    var reset = '';
+    if (fams.length && !readOnly) {
+      reset ='<div style="margin-top:22px">' + (confirmReset
+        ? '<span class="small muted">Se borran todos los usuarios y pagos. </span><button class="btn danger small" type="button" data-act="resetYes">Sí, borrar todo</button> <button class="btn ghost small" type="button" data-act="resetNo">Cancelar</button>'
+        : '<button class="btn ghost small" type="button" data-act="reset">Borrar todos los datos</button>') + '</div>';
+    }
+    var backup = '<div class="panel" style="margin-top:22px"><h2 style="margin-bottom:6px">Copia de seguridad</h2>' +
+      '<p class="small muted" style="margin:0 0 10px">Los datos se guardan solo en este celular. Si lo perdés o borrás la app, se pierden. Guardá una copia de vez en cuando y mandala por WhatsApp o guardala en Drive.</p>' +
+      '<div class="act"><button class="btn" type="button" data-act="backup">Guardar copia</button>' +
+      '<label class="btn ghost" for="restoreFile" style="display:inline-flex;align-items:center">Restaurar copia</label>' +
+      '<input type="file" id="restoreFile" class="sr" accept=".json,application/json"></div>' +
+      '<p id="bkMsg" class="small muted" role="status" aria-live="polite" style="margin:8px 0 0">Al restaurar se reemplazan los datos actuales.</p></div>';
+    return '<h2 style="margin-bottom:10px">Usuarios del pozo</h2>' + form + list + reset + backup;
+  }
+
+  function detailHtml() {
+    var fams = sortedFamilies();
+    var st = monthStats(period);
+    var okRows = [], badRows = [];
+    fams.forEach(function (f) {
+      var a = paidAmount(f.id, period);
+      if (a != null) {
+        okRows.push('<li class="srow good"><span class="nm">' + esc(f.name) + '</span><span class="st">' + iconCheck() + 'Pagó · ' + esc(gs(a)) + '</span></li>');
+      } else if (isActive(f, period)) {
+        badRows.push('<li class="srow bad"><span class="nm">' + esc(f.name) + '</span><span class="st">' + iconX() + 'No pagó</span></li>');
+      }
+    });
+    var body = '';
+    if (okRows.length) body += '<div class="group-title"><h2>Pagaron</h2><span class="small muted">' + okRows.length + '</span></div><ul class="list">' + okRows.join('') + '</ul>';
+    if (badRows.length) body += '<div class="group-title"><h2>No pagaron</h2><span class="small muted">' + badRows.length + '</span></div><ul class="list">' + badRows.join('') + '</ul>';
+    if (!body) body = '<p class="small muted" style="text-align:center;margin:12px 0 0">Ningún usuario paga todavía en este mes.</p>';
+    return '<section class="panel" id="detail" style="scroll-margin-top:12px">' +
+      '<div class="period" style="margin-bottom:4px">' +
+        '<button class="icon-btn" data-act="prevP" type="button" aria-label="Mes anterior">' + iconChevron(-1) + '</button>' +
+        '<div class="label" aria-live="polite">' + esc(ymLabel(period)) + '</div>' +
+        '<button class="icon-btn" data-act="nextP" type="button" aria-label="Mes siguiente">' + iconChevron(1) + '</button>' +
+      '</div>' +
+      '<p class="small muted" style="margin:0;text-align:center">Pagaron ' + st.paid + ' de ' + st.count + ' · ' + esc(gs(st.total)) + '</p>' +
+      body +
+      (readOnly ? '' : '<div style="margin-top:14px"><button class="btn ghost small" type="button" data-act="goto">Registrar pagos de este mes</button></div>') +
+    '</section>';
+  }
+
+  function viewBalance() {
+    var head =
+      '<div class="period">' +
+        '<button class="icon-btn" data-act="prevY" type="button" aria-label="Año anterior">' + iconChevron(-1) + '</button>' +
+        '<div class="label">' + year + '</div>' +
+        '<button class="icon-btn" data-act="nextY" type="button" aria-label="Año siguiente">' + iconChevron(1) + '</button>' +
+      '</div>';
+    if (!state.families.length) {
+      return head + '<div class="panel empty"><h2>Sin datos para el balance</h2><p>Cuando agregues usuarios y registres pagos, acá vas a ver lo recaudado cada mes.</p>' +
+        '<button class="btn" data-tab-go="usuarios" type="button">Agregar usuarios</button></div>';
+    }
+    var months = [], total = 0, max = 0, i;
+    for (i = 1; i <= 12; i++) {
+      var ym = year + '-' + String(i).padStart(2, '0');
+      var s = monthStats(ym);
+      months.push({ ym: ym, i: i, s: s });
+      total += s.total;
+      if (s.total > max) max = s.total;
+    }
+    var rows = months.map(function (m) {
+      var w = max > 0 ? Math.round((m.s.total / max) * 100) : 0;
+      return '<li><button class="mrow ' + (m.ym === period ? 'now' : '') + '" type="button" data-act="pick" data-ym="' + m.ym + '" aria-label="' + esc(MESES[m.i - 1]) + ': ' + esc(gs(m.s.total)) + ', pagaron ' + m.s.paid + ' de ' + m.s.count + '">' +
+        '<span class="m">' + MESES_CORTO[m.i - 1] + '</span>' +
+        '<span class="bar" aria-hidden="true"><i style="width:' + w + '%"></i></span>' +
+        '<span class="v">' + fmt(m.s.total) + '</span>' +
+        '<span class="c">' + m.s.paid + '/' + m.s.count + '</span></button></li>';
+    }).join('');
+    var out = copyText ? '<label class="sr" for="copyOut">Resumen para copiar</label><textarea class="out" id="copyOut" readonly>' + esc(copyText) + '</textarea>' : '';
+    return head +
+      '<div class="panel"><div class="small muted">Recaudado en ' + year + '</div><div class="year-total">' + esc(gs(total)) + '</div></div>' +
+      detailHtml() +
+      '<p class="small muted" style="margin:0 0 8px">Montos por mes en guaraníes. Tocá un mes para ver quién pagó.</p>' +
+      '<ul class="list">' + rows + '</ul>' +
+      '<div class="act" style="margin-top:16px">' +
+        (downloads ? '<button class="btn" type="button" data-act="pdf">Descargar balance en PDF</button>' : '') +
+        '<button class="btn ghost" type="button" data-act="copy">Copiar resumen del año</button></div>' +
+      '<p id="pdfMsg" class="small muted" role="status" aria-live="polite" style="margin:8px 0 0"></p>' + out;
+  }
+
+  function render() {
+    var html = tab === 'usuarios' ? viewUsuarios() : tab === 'balance' ? viewBalance() : viewPagos();
+    app.innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      if (b.getAttribute('data-tab') === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    if (tab === 'balance' && downloads) loadJsPdf().catch(function () {});
+  }
+
+  /* ---------- balance en PDF ---------- */
+  var downloads = null;
+  var jsPdfPromise = null;
+  function initDownloads() {
+    downloads = {
+      save: function (o) {
+        return new Promise(function (res, rej) {
+          try {
+            var blob = o.data instanceof Blob ? o.data : new Blob([o.data], { type: 'application/json' });
+            var u = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = u; a.download = o.filename;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+            res({ status: 'saved' });
+          } catch (e) { rej({ code: 'unavailable' }); }
+        });
+      }
+    };
+    if (tab === 'balance') render();
+  }
+  function loadJsPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (!jsPdfPromise) {
+      jsPdfPromise = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        s.onload = function () { if (window.jspdf && window.jspdf.jsPDF) res(window.jspdf.jsPDF); else { jsPdfPromise = null; rej(new Error('pdf')); } };
+        s.onerror = function () { jsPdfPromise = null; rej(new Error('pdf')); };
+        document.head.appendChild(s);
+      });
+    }
+    return jsPdfPromise;
+  }
+  function makePdf() {
+    var msg = document.getElementById('pdfMsg');
+    var say = function (t) { if (msg) msg.textContent = t; };
+    if (!downloads) return;
+    say('Preparando el PDF…');
+    var yr = year;
+    loadJsPdf().then(function (jsPDF) {
+      var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      var W = 297, H = 210, M = 12;
+      var nameW = 52, colW = 16, totW = 26, rowH = 6.5;
+      var tableW = nameW + colW * 12 + totW;
+      var INK = [16, 40, 56], GRAY = [90, 115, 128], GREEN = [22, 112, 74], RED = [179, 38, 30], LINE = [190, 208, 220], HEAD = [222, 237, 246];
+      var tc = function (c) { doc.setTextColor(c[0], c[1], c[2]); };
+      var ym = function (i) { return yr + '-' + String(i + 1).padStart(2, '0'); };
+      var fams = sortedFamilies().filter(function (f) {
+        for (var i = 0; i < 12; i++) { if (paidAmount(f.id, ym(i)) != null || isActive(f, ym(i))) return true; }
+        return false;
+      });
+      var t = new Date();
+      var stamp = String(t.getDate()).padStart(2, '0') + '/' + String(t.getMonth() + 1).padStart(2, '0') + '/' + t.getFullYear();
+      var y = 0;
+      var bottomLimit = H - M - 8;
+
+      function header() {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(15); tc(INK);
+        doc.text('POZO POTRERO MELGAREJO', M, M + 6);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); tc(GRAY);
+        doc.text('Balance general ' + yr + '  ·  Montos en guaraníes (Gs.)', M, M + 12);
+        doc.text('Emitido el ' + stamp, W - M, M + 12, { align: 'right' });
+        var top = M + 18;
+        doc.setFillColor(HEAD[0], HEAD[1], HEAD[2]);
+        doc.rect(M, top, tableW, rowH, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); tc(INK);
+        doc.text('Usuario', M + 1.5, top + 4.5);
+        for (var i = 0; i < 12; i++) doc.text(MESES_CORTO[i], M + nameW + colW * i + colW - 1.5, top + 4.5, { align: 'right' });
+        doc.text('Total', M + tableW - 1.5, top + 4.5, { align: 'right' });
+        y = top + rowH;
+      }
+      function ensure(h) { if (y + h > bottomLimit) { doc.addPage(); header(); } }
+      function rule(yy) { doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.setLineWidth(0.2); doc.line(M, yy, M + tableW, yy); }
+
+      header();
+      fams.forEach(function (f) {
+        ensure(rowH);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); tc(INK);
+        var nm = f.name;
+        if (doc.getTextWidth(nm) > nameW - 3) {
+          while (nm.length > 1 && doc.getTextWidth(nm + '...') > nameW - 3) nm = nm.slice(0, -1);
+          nm += '...';
+        }
+        doc.text(nm, M + 1.5, y + 4.5);
+        var rowTotal = 0;
+        for (var i = 0; i < 12; i++) {
+          var a = paidAmount(f.id, ym(i));
+          var x = M + nameW + colW * i + colW - 1.5;
+          if (a != null) { rowTotal += a; tc(GREEN); doc.text(fmt(a), x, y + 4.5, { align: 'right' }); }
+          else if (isActive(f, ym(i))) { tc(RED); doc.text('-', x, y + 4.5, { align: 'right' }); }
+        }
+        tc(INK); doc.setFont('helvetica', 'bold');
+        doc.text(fmt(rowTotal), M + tableW - 1.5, y + 4.5, { align: 'right' });
+        rule(y + rowH);
+        y += rowH;
+      });
+
+      ensure(rowH * 2 + 3);
+      y += 1.5;
+      doc.setDrawColor(INK[0], INK[1], INK[2]); doc.setLineWidth(0.5); doc.line(M, y, M + tableW, y);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8); tc(INK);
+      doc.text('Total recaudado', M + 1.5, y + 4.8);
+      var grand = 0;
+      for (var j = 0; j < 12; j++) {
+        var s = monthStats(ym(j));
+        grand += s.total;
+        doc.text(fmt(s.total), M + nameW + colW * j + colW - 1.5, y + 4.8, { align: 'right' });
+      }
+      doc.text(fmt(grand), M + tableW - 1.5, y + 4.8, { align: 'right' });
+      y += rowH;
+      doc.setFont('helvetica', 'normal'); tc(GRAY);
+      doc.text('Pagaron', M + 1.5, y + 4.8);
+      for (var k = 0; k < 12; k++) {
+        var s2 = monthStats(ym(k));
+        if (s2.count > 0) doc.text(s2.paid + '/' + s2.count, M + nameW + colW * k + colW - 1.5, y + 4.8, { align: 'right' });
+      }
+      y += rowH;
+
+      var pages = doc.getNumberOfPages();
+      for (var p = 1; p <= pages; p++) {
+        doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); tc(GRAY);
+        doc.text('Página ' + p + ' de ' + pages, W / 2, H - M + 3, { align: 'center' });
+      }
+      return downloads.save({ filename: 'Balance Pozo Potrero Melgarejo ' + yr + '.pdf', data: doc.output('blob') });
+    }).then(function () {
+      say('PDF listo.');
+    }, function (err) {
+      var c = err && err.code;
+      if (c === 'declined') say('');
+      else if (c === 'host_unavailable') say('Esta app no permite guardar archivos. Abrí la página desde el navegador del celular o de una computadora para descargar el PDF.');
+      else if (!c) say('No se pudo preparar el PDF. Revisá la conexión e intentá de nuevo.');
+      else say('No se pudo descargar el PDF.');
+    });
+  }
+
+  function summaryText() {
+    var lines = ['Balance del pozo ' + year];
+    var total = 0;
+    for (var i = 1; i <= 12; i++) {
+      var s = monthStats(year + '-' + String(i).padStart(2, '0'));
+      total += s.total;
+      if (s.paid > 0) lines.push(MESES[i - 1] + ': ' + gs(s.total) + ' (pagaron ' + s.paid + ' de ' + s.count + ')');
+    }
+    lines.push('Total ' + year + ': ' + gs(total));
+    return lines.join('\n');
+  }
+
+  /* ---------- eventos ---------- */
+  function go(t) { if (t === 'balance') year = ymParts(period).y; tab = t; editingId = null; deletingId = null; bajaId = null; confirmReset = false; copyText = ''; render(); window.scrollTo(0, 0); }
+
+  document.querySelector('nav.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (b) go(b.getAttribute('data-tab'));
+  });
+
+  app.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-tab-go]');
+    if (g) { go(g.getAttribute('data-tab-go')); return; }
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    var fid = b.getAttribute('data-fid');
+    var fam = fid ? state.families.filter(function (f) { return f.id === fid; })[0] : null;
+    if (readOnly && ['pay', 'unpay', 'edit', 'saveEdit', 'del', 'delYes', 'baja', 'bajaYes', 'reactivar', 'example', 'reset', 'resetYes'].indexOf(act) !== -1) return;
+
+    if (act === 'prevP') { period = shiftYm(period, -1); year = ymParts(period).y; render(); }
+    else if (act === 'nextP') { period = shiftYm(period, 1); year = ymParts(period).y; render(); }
+    else if (act === 'prevY') { year--; period = shiftYm(period, -12); copyText = ''; render(); }
+    else if (act === 'nextY') { year++; period = shiftYm(period, 12); copyText = ''; render(); }
+    else if (act === 'filter') { filter = b.getAttribute('data-f'); render(); }
+    else if (act === 'pay' && fam) {
+      state.payments[fid] = state.payments[fid] || {};
+      state.payments[fid][period] = fam.fee;
+      save(); render();
+    }
+    else if (act === 'unpay' && fam) {
+      if (state.payments[fid]) {
+        delete state.payments[fid][period];
+        if (!Object.keys(state.payments[fid]).length) delete state.payments[fid];
+      }
+      save(); render();
+    }
+    else if (act === 'baja') { bajaId = fid; editingId = null; deletingId = null; render(); }
+    else if (act === 'bajaNo') { bajaId = null; render(); }
+    else if (act === 'bajaYes' && fam) {
+      var u = document.getElementById('baja-' + fid).value;
+      if (u) { fam.until = u; save(); }
+      bajaId = null; render();
+    }
+    else if (act === 'reactivar' && fam) { delete fam.until; save(); render(); }
+    else if (act === 'edit') { editingId = fid; deletingId = null; bajaId = null; render(); var n = document.getElementById('ed-name-' + fid); if (n) n.focus(); }
+    else if (act === 'cancelEdit') { editingId = null; render(); }
+    else if (act === 'saveEdit' && fam) {
+      var name = document.getElementById('ed-name-' + fid).value.trim();
+      var fee = parseMoney(document.getElementById('ed-fee-' + fid).value);
+      var since = document.getElementById('ed-since-' + fid).value;
+      if (name) { fam.name = name; fam.fee = fee; if (since) fam.since = since; else delete fam.since; save(); }
+      editingId = null; render();
+    }
+    else if (act === 'del') { deletingId = fid; editingId = null; bajaId = null; render(); }
+    else if (act === 'delNo') { deletingId = null; render(); }
+    else if (act === 'delYes') {
+      state.families = state.families.filter(function (f) { return f.id !== fid; });
+      delete state.payments[fid];
+      deletingId = null; save(); render();
+    }
+    else if (act === 'pick') {
+      period = b.getAttribute('data-ym'); copyText = ''; render();
+      var d = document.getElementById('detail'); if (d) d.scrollIntoView({ block: 'start' });
+    }
+    else if (act === 'goto') { filter = 'all'; go('pagos'); }
+    else if (act === 'example') {
+      var nombres = ['Familia Ejemplo A', 'Familia Ejemplo B', 'Familia Ejemplo C', 'Familia Ejemplo D', 'Familia Ejemplo E', 'Familia Ejemplo F'];
+      nombres.forEach(function (n) { state.families.push({ id: newId(), name: n, fee: 20000 }); });
+      save(); render();
+    }
+    else if (act === 'reset') { confirmReset = true; render(); }
+    else if (act === 'resetNo') { confirmReset = false; render(); }
+    else if (act === 'resetYes') { state = { families: [], payments: {} }; confirmReset = false; save(); render(); }
+    else if (act === 'pdf') { makePdf(); }
+    else if (act === 'backup') {
+      var t0 = new Date();
+      var dstr = t0.getFullYear() + '-' + String(t0.getMonth() + 1).padStart(2, '0') + '-' + String(t0.getDate()).padStart(2, '0');
+      var bm = document.getElementById('bkMsg');
+      downloads.save({ filename: 'Copia Pozo Potrero Melgarejo ' + dstr + '.json', data: JSON.stringify(snapshot()) })
+        .then(function () { if (bm) bm.textContent = 'Copia guardada. Fijate en la carpeta de descargas.'; },
+              function () { if (bm) bm.textContent = 'No se pudo guardar la copia.'; });
+    }
+    else if (act === 'copy') {
+      copyText = summaryText();
+      var done = function (ok) { if (!ok) render(); else { b.textContent = 'Copiado'; copyText = ''; } };
+      try {
+        navigator.clipboard.writeText(copyText).then(function () { done(true); }, function () { done(false); });
+      } catch (err) { done(false); }
+    }
+  });
+
+  app.addEventListener('submit', function (e) {
+    if (e.target.id !== 'addForm' || readOnly) return;
+    e.preventDefault();
+    var name = document.getElementById('newName').value.trim();
+    var fee = parseMoney(document.getElementById('newFee').value);
+    var since = document.getElementById('newSince').value;
+    if (!name) return;
+    var nf = { id: newId(), name: name, fee: fee };
+    if (since) nf.since = since;
+    state.families.push(nf);
+    save(); render();
+    var n = document.getElementById('newName'); if (n) n.focus();
+  });
+
+  app.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.id === 'restoreFile') {
+      var file = t.files && t.files[0];
+      var bm2 = document.getElementById('bkMsg');
+      if (!file) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var d = JSON.parse(String(rd.result));
+          if (!d || !Array.isArray(d.families)) throw new Error('formato');
+          adopt(d); save(); render();
+          var m2 = document.getElementById('bkMsg'); if (m2) m2.textContent = 'Copia restaurada: ' + state.families.length + ' usuarios.';
+        } catch (err) { if (bm2) bm2.textContent = 'Ese archivo no es una copia válida de esta app.'; }
+      };
+      rd.onerror = function () { if (bm2) bm2.textContent = 'No se pudo leer el archivo.'; };
+      rd.readAsText(file);
+      return;
+    }
+    if (!t.classList || !t.classList.contains('amt') || readOnly) return;
+    var fid = t.getAttribute('data-fid');
+    var v = parseMoney(t.value);
+    if (v > 0) {
+      state.payments[fid] = state.payments[fid] || {};
+      state.payments[fid][period] = v;
+    } else if (state.payments[fid]) {
+      delete state.payments[fid][period];
+      if (!Object.keys(state.payments[fid]).length) delete state.payments[fid];
+    }
+    save(); render();
+  });
+
+  /* ---------- arranque ---------- */
+  loadLocal();
+  if (!state.families.length) tab = 'usuarios';
+  render();
+  window.addEventListener('pagehide', function () { clearTimeout(timer); flush(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { clearTimeout(timer); flush(); } });
+  setStatus('local');
+  initDownloads();
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+POZO POTRERO MELGAREJO - version para APK
+
+Archivos:
+  index.html  la app completa (un solo archivo con todo adentro)
+  manifest.json, sw.js, icon-*.png  hacen que se pueda instalar y abrir como app
+
+Para convertirla en APK: publicar esta carpeta en un hosting gratuito con https y luego
+usar un servicio que convierta una pagina web en APK (por ejemplo PWABuilder).
+
+Notas:
+- Los datos quedan guardados solo en el celular. Usar "Copia de seguridad" en la pestana Usuarios.
+- Descargar el balance en PDF necesita conexion a internet.
